@@ -6,11 +6,11 @@ whenToUse: 对 ESP8266/ESP-12E/NodeMCU 做串口烧录、固件开发、AT 指�
 
 # ESP8266 开发与烧录
 
-## 接线与串口识别
+串口占用排查、多 CH340 区分、静默窗口读取等**通用串口纪律见 serial-port-debug 技能**；本文只保留 ESP 特有部分。
+
+## 接线
 
 - USB-TTL（CH340 等）接 ESP：`3V3`、`GND`、TX→RX、RX→TX；能跑即接线正确，很多板子丝印视角与模块一致（TX 接 TX 也能通）
-- **多个同型号 CH340 无法从串口列表区分**：设备名只差一位（如 `usbserial-14330`/`14340`），应用自动选第一个串口会选错。区分法：mesh/BLE 测试板连上即持续吐乱码数据；ESP AT 固件安静、发指令才回话。拔掉其它适配器是最稳的排查手段
-- macOS 上 `/dev/cu.*` 与 `/dev/tty.*` 可被多进程同时打开：设备应答被别的进程抢走时表现为"无响应"，先 `lsof /dev/cu.usbserial-*` 查占用
 
 ## 烧录（串口 + esptool/arduino-cli）
 
