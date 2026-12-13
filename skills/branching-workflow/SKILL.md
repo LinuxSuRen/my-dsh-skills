@@ -32,6 +32,8 @@ whenToUse: 任何即将执行 git commit / git push / 创建 PR / review PR / �
 
 3. **PR 流程**（Rick 选择走 PR 时）：建分支 → 按规范提交 → push → `gh pr create`（标题/描述完整；UI 改动必须附页面截图，见下文专节）→ 等 Rick review 合并，**不要自行 merge**。
 
+3b. **跨项目/跨仓库关联 PR 互链**：同一需求在多个项目产生的 PR 必须互相引用——每个 PR 描述含「关联 PR」小节列出整组 PR 链接（跨仓库用完整 URL），先建的 PR 用描述编辑或 comment 补上后建的链接，保证双向可达；有依赖关系的写清建议合并顺序；任何一个被合并/关闭/改方案时同步检查并 comment 其余关联 PR。详见 `arch-dev-workflow`「跨仓库一致性」。
+
 ## PR Review 与合并权限
 
 - **职责边界：agent 只 review + comment，不合并**。对仓库的 OPEN PR 主动给出审查意见——approve / request-changes（他人 PR）或 comment（本人账号 PR，GitHub 不允许自审生效），意见必须落成 PR 上的 comment，不只在会话里说。
