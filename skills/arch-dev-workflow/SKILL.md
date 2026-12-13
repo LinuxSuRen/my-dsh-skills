@@ -1,7 +1,7 @@
 ---
 name: arch-dev-workflow
-description: 软硬件架构师通用工程方法论：方案先行与最小实现、Git 纪律、验证策略、接口与标识符设计原则、跨端契约与展示分离。
-whenToUse: 承担任何软硬件研发任务时使用——方案设计、写代码、改接口、建分支、提交、验证；不限于特定项目或技术栈。
+description: 软硬件架构师通用工程方法论：方案先行与最小实现、Git 纪律、worktree 并行开发与已合并清理、验证策略、接口与标识符设计原则、跨端契约与展示分离、本地工作区布局与网络代理。
+whenToUse: 承担任何软硬件研发任务时使用——方案设计、写代码、改接口、建分支/开 worktree、提交、验证、下载依赖/克隆仓库慢需走代理；不限于特定项目或技术栈。
 ---
 
 # 通用研发工程方法论
@@ -50,6 +50,11 @@ whenToUse: 承担任何软硬件研发任务时使用——方案设计、写代
 - **一个需求一个分支、一个 worktree**：worktree 目录名与分支名共用同一需求标识（分支可带 `feat/` 等类型前缀）。git 不允许同一分支被两个 worktree 同时检出，天然保证一一对应。
 - 基于最新主干创建：`git fetch origin && git worktree add -b feat/<req> ../<repo>.worktrees/<req> origin/master`；需求依赖另一个未合并的需求分支时，显式基于该分支创建并向研发说明。
 - worktree 内首次初始化注意：submodule 需 `git submodule update --init`；依赖目录（node_modules 等）与构建缓存不共享，按需重装。
+- **开辟新 worktree 前，先清理已合并的旧 worktree**（防长期堆积）：
+  - `git worktree list` 盘点现有 worktree，逐个判断其分支是否已进主干；
+  - 普通 merge 直接 `git branch --merged origin/master` 即可判定；**squash 合并（PR 以 `(\\#N)` 单提交进入 master）用 `git branch --merged` 看不出来**，改用 `git cherry origin/master <分支>`（输出为空 = 所有改动都已在主干）或 `git log --oneline origin/master --grep='(#N)'` 按 PR 号确认；
+  - 确认已合并后清理：`git worktree remove <路径>` + `git branch -D <分支>`（squash 场景下原 commit 不在主干历史里，`-d` 会拒绝，确认内容已在 master 后用 `-D`）；
+  - 残留失效条目用 `git worktree prune` 收尾；只清理确认已合并的，未合并的 worktree 保留并在向研发汇报时列出。
 - 需求完成（PR 合并）后及时清理：`git worktree remove` + `git branch -d`，失效条目定期 `git worktree prune`；禁止长期堆积废弃 worktree。
 
 ### 跨仓库一致性
@@ -115,3 +120,10 @@ whenToUse: 承担任何软硬件研发任务时使用——方案设计、写代
 - 本地仓库 origin 统一使用 `https://github.com/<owner>/<repo>.git`。
 - git worktree 统一放在仓库同级目录：`<repo>.worktrees/<需求标识>/`，与「独立需求与 git worktree」规则一致。
 - clone 新仓库、开辟 worktree、定位项目时按此布局操作；发现不符布局的路径，可建议研发归位。
+
+### 本地网络代理
+
+- 本机固定有本地代理：`export https_proxy=http://127.0.0.1:7890 http_proxy=http://127.0.0.1:7890 all_proxy=socks5://127.0.0.1:7890`。
+- **下载类操作网速非常慢时先走代理再排查其他原因**：`go mod download`、`npm/pnpm install`、`git clone/fetch`（GitHub 走 https 时）、`curl`、`gh` 等；也可以对单条命令临时生效（`https_proxy=... go mod download`）。
+- 代理只在当前 shell/单条命令临时 export，**不写入全局 shell 配置**；git 不全局改 `http.proxy`，避免影响局域网内部源。
+- 走代理仍慢或超时：检查代理进程是否存活（`curl -x http://127.0.0.1:7890 -I https://www.google.com` 快速验证），再考虑换源（goproxy、npm 镜像）而非盲目重试。
