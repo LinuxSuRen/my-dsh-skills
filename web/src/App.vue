@@ -1,9 +1,16 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Refresh, Search } from '@element-plus/icons-vue'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 import { getSkillContent, getState, setSkillEnabled } from './api'
 import { filterSkills, initialView, sourceCounts, VIEW_STORAGE_KEY } from './filter'
+import {
+  DEFAULT_PAGE_SIZE,
+  PAGE_SIZE_OPTIONS,
+  clampPage,
+  paginate,
+} from './pagination'
 import SkillCards from './components/SkillCards.vue'
 import SkillDetail from './components/SkillDetail.vue'
 import SkillTable from './components/SkillTable.vue'
@@ -15,6 +22,10 @@ const query = ref('')
 const sourceFilter = ref('all')
 const statusFilter = ref('all')
 const view = ref(initialView(readStorage(), window.innerWidth))
+const page = ref(1)
+const pageSize = ref(DEFAULT_PAGE_SIZE)
+const viewportWidth = ref(window.innerWidth)
+const resultsRef = ref(null)
 const busyKey = ref('')
 const detailOpen = ref(false)
 const detailSkill = ref(null)
@@ -66,11 +77,57 @@ const filtered = computed(() =>
   }),
 )
 
+const paged = computed(() =>
+  paginate(filtered.value, { page: page.value, pageSize: pageSize.value }),
+)
+
+const visibleSkills = computed(() => paged.value.items)
+
+const totalPages = computed(() => paged.value.pages)
+
+// A short result set needs no pager, but once the user picked another
+// page size the pager stays so that they can switch back.
+const showPager = computed(
+  () =>
+    filtered.value.length > DEFAULT_PAGE_SIZE ||
+    pageSize.value !== DEFAULT_PAGE_SIZE,
+)
+
+// The pager keeps its own touch targets. Wide screens get the full
+// layout; tablets and phones trade the controls that do not fit for
+// larger buttons, and the narrowest screens show a page indicator
+// instead of page numbers so 320px never needs horizontal scrolling.
+const pagerLayout = computed(() => {
+  if (viewportWidth.value <= 480) return 'prev, slot, next'
+  if (viewportWidth.value <= 768) return 'prev, pager, next'
+  if (viewportWidth.value <= 1023) return 'sizes, prev, pager, next'
+  return 'sizes, prev, pager, next, jumper'
+})
+
+const pagerCount = computed(() => (viewportWidth.value <= 1023 ? 5 : 7))
+
 const hasFilters = computed(
   () =>
     query.value.trim() !== '' ||
     sourceFilter.value !== 'all' ||
     statusFilter.value !== 'all',
+)
+
+watch([query, sourceFilter, statusFilter], () => {
+  page.value = 1
+})
+
+watch(pageSize, () => {
+  page.value = 1
+})
+
+// A refresh or a status toggle can shrink the list under the current
+// page; clamp it so the pager never points past the last page.
+watch(
+  () => filtered.value.length,
+  (length) => {
+    page.value = clampPage(page.value, length, pageSize.value)
+  },
 )
 
 async function load() {
@@ -153,7 +210,26 @@ async function openDetail(skill) {
   }
 }
 
-onMounted(load)
+function handleResize() {
+  viewportWidth.value = window.innerWidth
+}
+
+function handlePageChange() {
+  resultsRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function handlePageSizeChange() {
+  resultsRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+onMounted(() => {
+  load()
+  window.addEventListener('resize', handleResize)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+})
 </script>
 
 <template>
@@ -262,7 +338,7 @@ onMounted(load)
         </div>
       </section>
 
-      <section class="results" aria-live="polite">
+      <section ref="resultsRef" class="results" aria-live="polite">
         <div class="results__meta">
           <p class="results__count">
             共 <strong>{{ filtered.length }}</strong> 个技能
@@ -300,7 +376,7 @@ onMounted(load)
         <template v-else>
           <SkillTable
             v-if="view === 'table'"
-            :skills="filtered"
+            :skills="visibleSkills"
             :sources="state.sources"
             :busy-key="busyKey"
             @open="openDetail"
@@ -308,12 +384,33 @@ onMounted(load)
           />
           <SkillCards
             v-else
-            :skills="filtered"
+            :skills="visibleSkills"
             :sources="state.sources"
             :busy-key="busyKey"
             @open="openDetail"
             @toggle="toggle"
           />
+          <div v-if="showPager" class="pager">
+            <!-- Page size and jumper are Element Plus copy; keep it in Chinese. -->
+            <el-config-provider :locale="zhCn">
+              <el-pagination
+                v-model:current-page="page"
+                v-model:page-size="pageSize"
+                :page-sizes="PAGE_SIZE_OPTIONS"
+                :pager-count="pagerCount"
+                :layout="pagerLayout"
+                :total="filtered.length"
+                background
+                aria-label="技能列表分页"
+                @current-change="handlePageChange"
+                @size-change="handlePageSizeChange"
+              >
+                <span class="pager__status">
+                  第 {{ paged.page }} / {{ totalPages }} 页
+                </span>
+              </el-pagination>
+            </el-config-provider>
+          </div>
         </template>
       </section>
 
@@ -527,6 +624,7 @@ onMounted(load)
 
 .results {
   margin-top: var(--space-4);
+  scroll-margin-top: 88px;
 }
 
 .results__meta {
@@ -568,6 +666,44 @@ onMounted(load)
 .state-panel__text {
   margin: 0 0 var(--space-4);
   color: var(--color-text-secondary);
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.pager :deep(.el-pagination) {
+  --el-pagination-button-bg-color: var(--color-bg-sunken);
+  --el-pagination-bg-color: transparent;
+  --el-pagination-border-radius: var(--radius-sm);
+}
+
+.pager__status {
+  margin: 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .pager {
+    justify-content: center;
+  }
+
+  .pager :deep(.el-pagination) {
+    --el-pagination-button-width: 44px;
+    --el-pagination-button-height: 44px;
+    --el-pagination-font-size-small: 14px;
+  }
+
+  .pager :deep(.el-pager li) {
+    height: 44px;
+    line-height: 44px;
+    min-width: 44px;
+  }
 }
 
 .app-footer {
