@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="120" alt="askills logo"></p>
+
 # my-dsh-skills
 
 [DeepSeek Harness (DSH)](https://www.npmjs.com/package/@deepseek-ai/dsh) 个人技能库——AI 编码助手按需加载的可复用任务指令集。
@@ -62,6 +64,23 @@ go run ./cmd/askills uninstall          # 移除已安装的技能
 ```
 
 默认目标 `~/.agents/skills` 是 [Agent Skills](https://agentskills.io/) 开放标准的共享目录，dsh、codex、opencode 等 agents 兼容工具都会发现它；也可用 `--dir` 指定任意目录。安装是覆盖式、幂等的，重跑即为升级。
+
+## Web 技能面板（dashboard）
+
+技能越来越多时，`askills dashboard` 提供一个本地 Web 面板（Vue 3 + Vite + Element Plus，构建产物嵌入二进制），统一浏览、筛选和启停本机所有技能。无需登录，默认只监听 `127.0.0.1`。
+
+```bash
+go run ./cmd/askills dashboard                    # 默认 http://127.0.0.1:8090
+go run ./cmd/askills dashboard --port 9000        # 端口被占用时自动向后探测，--strict-port 关闭漂移
+go run ./cmd/askills dashboard --dir ~/my-skills  # 额外扫描目录，可重复
+```
+
+- **来源**：内置技能（只读）与 `~/.agents/skills`、`~/.dsh/skills`、`~/.config/opencode/skills`、`~/.codex/skills`，以及 `--dir` 指定的目录；支持软链接技能目录。
+- **筛选**：按名称、描述、适用场景搜索，按来源与状态过滤；表格/卡片双视图，窄屏默认卡片。
+- **启停**：禁用会把技能目录移动到同级备份目录（如 `~/.agents/skills.disabled/<name>`），启用则移回原目录；内置技能只读。该操作直接改文件系统，请避免与其他工具同时修改同一目录。
+- **启动体验**：端口被占用时自动漂移并打印实际地址；就绪后自动打开浏览器（`--open=false` 关闭），无图形环境自动跳过。
+- **安全**：面板无鉴权，默认仅监听回环地址；请勿随意使用 `--host 0.0.0.0` 暴露到不可信网络。
+- **前端开发**：`cd web && npm ci && npm run dev`（5173 端口，`/api` 代理到 8090；后端漂移时用 `VITE_API_TARGET` 指定）；`npm run build` 产出 `web/dist` 并提交，CI 会校验构建产物与源码一致。
 
 ## 如何使用
 
