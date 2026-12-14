@@ -34,6 +34,7 @@ whenToUse: 代表用户参与开源项目时使用——提交 issue、创建/�
 - 提交前充分自测；未准备好接受 review 时，标题加 `WIP: ` 前缀；
 - 关注 commit 记录（"卷面分"），只保留希望合并进上游的记录，其余提前 squash；思考能否把"大型" PR 拆成多个以减轻 reviewer 压力；
 - PR 描述给出尽可能多的详情：相关 issue、解决的问题、方便 review 的上下文、自测过程；可能引起争议的部分给出解释；
+- 同一需求在其他项目/仓库也提了 PR 时，描述里加「关联 PR」小节互相引用完整链接（后建的补进先建的，双向可达），有依赖的注明建议合并顺序；
 - 认为合并后可修复对应 issue 时，使用 `close #123` 等[关联表达式](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)；
 - 涉及 UI 的改动，给出修改前后的效果截图。
 
