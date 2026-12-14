@@ -36,7 +36,7 @@ whenToUse: 代表用户参与开源项目时使用——提交 issue、创建/�
 - PR 描述给出尽可能多的详情：相关 issue、解决的问题、方便 review 的上下文、自测过程；可能引起争议的部分给出解释；
 - 同一需求在其他项目/仓库也提了 PR 时，描述里加「关联 PR」小节互相引用完整链接（后建的补进先建的，双向可达），有依赖的注明建议合并顺序；
 - 认为合并后可修复对应 issue 时，使用 `close #123` 等[关联表达式](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)；
-- 涉及 UI 的改动，给出修改前后的效果截图。
+- 涉及 UI 的改动，给出修改前后的效果截图——截图直接上传/粘贴进 PR 描述（GitHub 附件链接），**禁止提交进仓库**：评审过程的截图不属于项目产物，不要留在 PR diff、`docs/` 或仓库历史里。
 
 更新时：
 
