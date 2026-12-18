@@ -110,3 +110,4 @@ ln -s ~/Workspace/github/linuxsuren/my-dsh-skills/skills/arch-dev-workflow ~/.ds
 ## License
 
 [MIT](LICENSE)
+| [`desktop-wake-and-input`](skills/desktop-wake-and-input/SKILL.md) | Linux 桌面唤醒与输入注入：GNOME/mutter 接管熄屏使 xset DPMS 静默无效、用 XTest 注入 Shift 唤醒且保持锁定、Wayland/Xwayland 检测与 *_COMMAND 逃生口、失败审计（wake_failed）与「立即测试」入口、副作用外生验证纪律。提炼自 face-recognition-server 屏幕守护实战。 |
