@@ -20,8 +20,10 @@ whenToUse: 实现或排查“自动点亮屏幕 / 锁屏后恢复显示 / 模拟
 
 - GNOME/mutter 接管了熄屏：`xset dpms force off` 返回 0，但 `xset q` 的 `Monitor` 状态不变（本机实测始终 `Monitor is On`），所以 `xset dpms force on` 也点不亮。**DPMS 不由 X 客户端控制时，xset 一路静默成功。**
 - 可靠做法是模拟真实用户输入（X11）：
-  - 纯 Go 依赖 `github.com/BurntSushi/xgb` + `xtest`：`xtest.Init(conn)` 后 `FakeInputChecked(KeyPress/KeyRelease, Shift_L 键码 50)`，再 `conn.Sync()`；
-  - Shift 单击无害（不输入字符），锁屏保持锁定，只显示解锁提示；
+  - 纯 Go 依赖 `github.com/BurntSushi/xgb` + `xtest`：`xtest.Init(conn)` 后 `FakeInputChecked(KeyPress/KeyRelease, 键码)`，再 `conn.Sync()`；
+  - **按键选择按锁定状态区分**：确认已锁屏 → 注入 `Return`（键码 36），锁屏直接弹出密码/解锁输入框；状态未知或未锁定 → 注入 `Shift_L`（键码 50），它不会输入字符、不会激活/提交前台应用里的任何东西；
+  - 探针结果有缓存/可能在唤醒瞬间失效，所以发 `Return` 前必须**重新确认一次锁定状态**（缓存探测 → 秒级过期 → 用户可能已解锁，回车落到前台应用会误触）；
+  - 不要为“直达密码框”而连按两次回车：若第一下只唤醒、第二下才露出输入框，第二次回车会以空密码提交，可能触发 PAM 失败计数；单次回车 + 用户再按一次更安全；
   - 没有 `xdotool` 也能做，不要因此卡住：xgb 是纯 Go，`CGO_ENABLED=0` 也能编译。
 - `xset dpms force on` / `xset s reset` 只作纯 DPMS 环境的兜底，不能单独依赖。
 - `xdg-screensaver reset` 不可靠：GNOME 4x 上它调用 `org.gnome.ScreenSaver.SimulateUserActivity`，该方法已不存在（`gdbus` 报 `UnknownMethod`），脚本却可能仍返回 0。
@@ -58,7 +60,7 @@ whenToUse: 实现或排查“自动点亮屏幕 / 锁屏后恢复显示 / 模拟
 
 1. **探测**：会话类型（X11/Wayland）、XTEST 扩展是否可用、`DISPLAY` 是否可连接；失败即返回“当前平台不支持”，不要静默。
 2. **接口化**：定义 `Describe()/Wake(ctx)` 的 Waker，与现有 Locker 并列；保留 `*_COMMAND` 环境变量覆盖（测试/特殊桌面）。
-3. **决策**：只在“已锁屏/熄屏”状态触发；授信对象需持续出现达到延迟才动作；每个锁定周期最多一次；加冷却。
+3. **决策**：只在“已锁屏/熄屏”状态触发；授信对象需持续出现达到延迟才动作；每个锁定周期最多一次；加冷却；唤醒前重新确认锁定状态，确认后才允许注入回车。
 4. **失败审计**：`wake_failed` + 冷却重试；成功才写 `wake`。
 5. **验证入口**：手动测试按钮 + API，不锁屏即可验证；状态暴露机制名。
 6. **验证矩阵**：命令退出码、真实会话效果、Wayland 降级、CI（无显示环境跳过真实注入测试）。新增桌面依赖时同时跑 `GOOS=windows/darwin CGO_ENABLED=0 go build ./...` 确认交叉编译不破。
