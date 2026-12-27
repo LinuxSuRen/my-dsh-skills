@@ -38,6 +38,7 @@
 | [`project-branding`](skills/project-branding/SKILL.md) | 项目门面规范：所有项目必须有 logo（单源文件，README 与 Web 端 favicon/导航统一引用）；开源项目链接一律指向原始上游仓库而非 fork 地址（gh repo view --json parent 判定），安装命令同样用上游路径。 |
 | [`solution-racing`](skills/solution-racing/SKILL.md) | 高不确定需求的多方案竞速验证：并行多个 worktree 分支各跑同源自动化 E2E 判据、一行可证伪假设、证伪即淘汰、时间盒强制收敛、落选结论沉淀。适用于导航算法等复杂未知领域，与 subagent-parallel-dev（方案已定的并行实施）互补。 |
 | [`github-ci-release`](skills/github-ci-release/SKILL.md) | GitHub 项目自动化门面：CI（构建+测试+lint，与分支保护联动）与 Release（tag 触发）必须有对应 GitHub Actions；Go 项目提供二进制与容器双轨分发（goreleaser 多平台交叉编译、buildx 多架构镜像推 ghcr），同版本同源；所有发行的 CLI 二进制必须支持 version 子命令查看语义化版本号（与 tag 严格同源，构建注入）。 |
+| [`oss-video-intro`](skills/oss-video-intro/SKILL.md) | 开源软件/产品演示视频制作方法论：**开工前先确认发布平台**（微信视频号/抖音/小红书/B站/YouTube 等）及画幅、时长、平台文案规格，再真实界面截图 + HTML 时间轴动画 + 神经中文配音（Edge TTS 晓伊/晓晓）+ 字幕 + 逐帧渲染/ffmpeg 合成 1080p MP4；含脚本结构、puppeteer 采集与坐标高亮、确定性 `__seek(t)` 动画、配音时间轴/响度归一、各平台短标题/描述/话题/封面配套、验收清单与「换声重排」迭代。提炼自 open-pdf 双面打印演示视频实战。 |
 | [`patent-disclosure`](skills/patent-disclosure/SKILL.md) | 中国专利交底书：发明/实用新型/外观设计的专利点挖掘、轻量查新与成文，首篇定稿后可做保护型 1+N 专利布局（围栏）。含填表、线稿、CAD STEP 解析、公式 OMML、mermaid 出图与 Word 定稿工具链。 |
 | [`patent-application`](skills/patent-application/SKILL.md) | 专利申请文件撰写：把已有交底改写为权利要求书、说明书、摘要与黑白附图四件套；含材料门禁、标号核对、支持性审查、权要审计工具。须显式点名并指定交底目录。 |
 | [`patent-docket`](skills/patent-docket/SKILL.md) | 专利案卷会稿：单 agent 协调者，按发明人/工程师给的材料一趟串起交底书与申请文件；立案、分诊、派工、记轮次，申请问题清单上的缺口最多改三轮。须显式点名。 |
