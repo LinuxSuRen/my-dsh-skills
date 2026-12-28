@@ -23,6 +23,12 @@ func TargetDir(tool string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolve home directory: %w", err)
 	}
+	return TargetDirIn(home, tool)
+}
+
+// TargetDirIn maps a tool name to the skill directory that lives under
+// the given home directory. It is the testable form of TargetDir.
+func TargetDirIn(home, tool string) (string, error) {
 	switch tool {
 	case ToolAgents:
 		return filepath.Join(home, ".agents", "skills"), nil

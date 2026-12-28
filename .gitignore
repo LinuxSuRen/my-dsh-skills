@@ -1,5 +1,15 @@
 # build artifacts
 /askills
+/.gocache/
+/.gomodcache/
+/.gopath/
+
+# dashboard web: dependencies, local npm cache and the generated logo copy.
+# web/dist is committed on purpose: `go build` and `go install` must embed a
+# working dashboard without requiring Node.
+/web/node_modules/
+/web/.npm-cache/
+/web/public/logo.svg
 
 # patent skills：用户产出（整目录不提交）
 outputs/

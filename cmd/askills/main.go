@@ -4,16 +4,21 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/linuxsuren/my-dsh-skills"
 	"github.com/spf13/cobra"
 )
 
 func main() {
-	if err := newRootCmd().Execute(); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := newRootCmd().ExecuteContext(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
@@ -24,7 +29,7 @@ func newRootCmd() *cobra.Command {
 		Use:   "askills",
 		Short: "Install embedded agent skills for dsh, codex, opencode and agents-compatible tools",
 	}
-	cmd.AddCommand(newListCmd(), newInstallCmd(), newUninstallCmd())
+	cmd.AddCommand(newListCmd(), newInstallCmd(), newUninstallCmd(), newDashboardCmd())
 	return cmd
 }
 
