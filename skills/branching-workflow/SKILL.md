@@ -14,6 +14,8 @@ whenToUse: 任何即将执行 git commit / git push / 创建 PR / review PR / �
    - 新建分支（给出建议的分支名，如 `feat/xxx`、`fix/xxx`、`docs/xxx`）+ 是否创建 PR
    - 继续用当前分支（默认直推还是也要 PR，同样要确认）
 
+   新功能开发优先推荐 **git worktree** 方式建分支（主检出留在默认分支，布局与规则见 `arch-dev-workflow`「新功能开发与 git worktree」）。
+
    推荐话术：
    > 这个改动准备提交了：新建分支 `feat/xxx` 走 PR，还是直接提交到当前分支 `master`？
 
@@ -30,7 +32,7 @@ whenToUse: 任何即将执行 git commit / git push / 创建 PR / review PR / �
    - 直推默认分支同样适用：push 前先 fetch，远程已前进就先合并（能快进则快进）再 push；禁止用 `--force` 盖掉他人提交。
    - PR 分支保持与默认分支同步，还能减少 review 冲突噪音与 GitHub mergeable 误报。
 
-3. **PR 流程**（Rick 选择走 PR 时）：建分支 → 按规范提交 → push → `gh pr create`（标题/描述完整；UI 改动必须附页面截图，见下文专节）→ 等 Rick review 合并，**不要自行 merge**。
+3. **PR 流程**（Rick 选择走 PR 时）：建分支 → 按规范提交 → push → `gh pr create`（标题/描述完整；UI 改动必须附页面截图，见下文专节）→ 等 Rick review 合并，**不要自行 merge**。全程使用本机 `git` / `gh` 凭证（`LinuxSuRen` 账号），不得使用 ChatGPT GitHub 连接器之类的外部账号（见 `git-identity`）。
 
 3b. **跨项目/跨仓库关联 PR 互链**：同一需求在多个项目产生的 PR 必须互相引用——每个 PR 描述含「关联 PR」小节列出整组 PR 链接（跨仓库用完整 URL），先建的 PR 用描述编辑或 comment 补上后建的链接，保证双向可达；有依赖关系的写清建议合并顺序；任何一个被合并/关闭/改方案时同步检查并 comment 其余关联 PR。详见 `arch-dev-workflow`「跨仓库一致性」。
 
