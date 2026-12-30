@@ -42,13 +42,22 @@ whenToUse: 承担任何软硬件研发任务时使用——方案设计、写代
   - **Automatically delete head branches**（PR 合并后自动删除头分支）：`gh api -X PATCH repos/<org>/<repo> -F delete_branch_on_merge=true`；
   - **Release immutability**（release 不可变，防篡改已发布产物）：API 暂可能不支持或无权限，此时提示研发在仓库 Settings 中自行开启。
 
-### 独立需求与 git worktree
+### 新功能开发与 git worktree
 
-- **需求开发开始前，先与研发确认这是否为一个独立新需求**：
-  - 是 → 用 `git worktree` 开辟独立并行工作区，避免与当前检出上的其他工作互相干扰——不 stash、不切分支、不破坏依赖安装与构建缓存；
-  - 否（小修、延续已有需求、文档微调等）→ 在现有检出上按常规建分支即可，不额外开 worktree。
+- **新功能开发尽量使用 git worktree（默认做法）**：主检出保持在默认分支（master/main）上不动，开发者随时可以查看默认分支的最新代码，不需要为开发需求在主干上切来切去。
+- **目录布局**——主仓库与 `<repo>.worktrees/` 同级，每个需求/分支一个子目录：
+  ```
+  ~/development/
+  ├── my-project/          # 主仓库（保持默认分支）
+  └── my-project.worktrees/
+      ├── feature-login/   # worktree 1
+      ├── bugfix-123/      # worktree 2
+      └── hotfix/          # worktree 3
+  ```
+  本机工作区根为 `~/ws`（按「本地工作区布局」为 `~/ws/linuxsuren/`），即 `~/ws/linuxsuren/<repo>/` 与 `~/ws/linuxsuren/<repo>.worktrees/<需求标识>/`。
 - **一个需求一个分支、一个 worktree**：worktree 目录名与分支名共用同一需求标识（分支可带 `feat/` 等类型前缀）。git 不允许同一分支被两个 worktree 同时检出，天然保证一一对应。
 - 基于最新主干创建：`git fetch origin && git worktree add -b feat/<req> ../<repo>.worktrees/<req> origin/master`；需求依赖另一个未合并的需求分支时，显式基于该分支创建并向研发说明。
+- 小修、延续已有需求、文档微调等，可在现有检出或已有 worktree 上按常规建分支，不强制新开 worktree；建分支前仍遵循 `branching-workflow` 先与研发确认分支策略。
 - worktree 内首次初始化注意：submodule 需 `git submodule update --init`；依赖目录（node_modules 等）与构建缓存不共享，按需重装。
 - **开辟新 worktree 前，先清理已合并的旧 worktree**（防长期堆积）：
   - `git worktree list` 盘点现有 worktree，逐个判断其分支是否已进主干；
@@ -121,12 +130,13 @@ whenToUse: 承担任何软硬件研发任务时使用——方案设计、写代
 - 工作区根为 `~/Workspace`（`~/ws` 为其软链）；GitHub 项目统一存放于 `~/Workspace/github/`。
 - 按 `<owner>/<repo>` 两级组织：本人仓库在 `github/linuxsuren/<repo>` 下，仓库名用 kebab-case；第三方项目同样按其 owner 归档，不与本人仓库混放。
 - 本地仓库 origin 统一使用 `https://github.com/<owner>/<repo>.git`。
-- git worktree 统一放在仓库同级目录：`<repo>.worktrees/<需求标识>/`，与「独立需求与 git worktree」规则一致。
+- git worktree 统一放在仓库同级目录：`<repo>.worktrees/<需求标识>/`，与「新功能开发与 git worktree」规则一致。
 - clone 新仓库、开辟 worktree、定位项目时按此布局操作；发现不符布局的路径，可建议研发归位。
 
 ### 本地网络代理
 
-- 本机固定有本地代理：`export https_proxy=http://127.0.0.1:7890 http_proxy=http://127.0.0.1:7890 all_proxy=socks5://127.0.0.1:7890`。
-- **下载类操作网速非常慢时先走代理再排查其他原因**：`go mod download`、`npm/pnpm install`、`git clone/fetch`（GitHub 走 https 时）、`curl`、`gh` 等；也可以对单条命令临时生效（`https_proxy=... go mod download`）。
+- 很多开发者本机有 clash 之类的代理工具，**访问 GitHub 等海外网站/服务时尽量优先走代理**，默认端口通常是 `http://127.0.0.1:7890`；本机固定代理为 `export https_proxy=http://127.0.0.1:7890 http_proxy=http://127.0.0.1:7890 all_proxy=socks5://127.0.0.1:7890`。
+- 适用范围：`git clone/fetch/push`（GitHub 走 https 时）、`gh`、`curl`、`go mod download`、`npm/pnpm install` 等访问海外的操作——**优先直接用代理**，不必先忍受直连超时再切；局域网内部源等国内可达目标不必走代理。也可以对单条命令临时生效（`https_proxy=... go mod download`）。
 - 代理只在当前 shell/单条命令临时 export，**不写入全局 shell 配置**；git 不全局改 `http.proxy`，避免影响局域网内部源。
-- 走代理仍慢或超时：检查代理进程是否存活（`curl -x http://127.0.0.1:7890 -I https://www.google.com` 快速验证），再考虑换源（goproxy、npm 镜像）而非盲目重试。
+- 端口因工具配置可能不同：先探测 `127.0.0.1:7890` 是否在监听（`ss -ltn | grep 7890` 或 `curl -x http://127.0.0.1:7890 -I https://www.google.com`），不通再问研发或查本机代理配置。
+- 走代理仍慢或超时：先确认代理进程存活，再考虑换源（goproxy、npm 镜像）而非盲目重试。
