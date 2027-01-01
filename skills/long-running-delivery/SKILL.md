@@ -139,3 +139,44 @@ description: 长周期软件交付的自主迭代方法。用于从首个可运�
 调度结果分为四类：`no_change`、`progress`、`blocked`、`needs_decision`。只有 `progress` 才推进下一阶段，`blocked` 和 `needs_decision` 必须保留原因并通知负责人。定时任务默认只读和验证，写代码、推送、发布、合并、修改权限或访问新凭据必须继承已有授权或停下来请求确认。
 
 研究型任务应把候选结果写入带来源的研究记录，经过项目相关性、可验证性、安全影响和维护成本四项筛选后，才能转成路线图任务。Issue/PR 处理和前沿研究使用不同的上下文窗口，避免短期故障修复污染长期架构判断。
+
+## 13. 面向不同 AI 编程工具的适配
+
+技能内容分成“便携核心”和“运行时适配”两层。便携核心只依赖通用能力：读取仓库、执行命令、检查 Git 状态、运行测试、保存状态、生成报告和请求人工决策。不要把某个平台的工具名称、目录结构或消息格式写进核心流程。
+
+每个运行时提供一份适配清单，至少说明下面的能力：
+
+| 能力 | ChatGPT/Codex | dsh | 其他 AI 编程工具 | 缺少能力时的降级 |
+|---|---|---|---|---|
+| 技能加载 | 读取 `SKILL.md` 和仓库说明 | 通过 dsh 技能目录加载 | 使用该工具的规则文件或项目指令 | 将核心流程复制到项目级指令，并记录来源版本 |
+| 定时触发 | 使用平台自动化或外部 scheduler | 使用 dsh scheduler、cron 或 CI | 使用原生任务、CI 或 cron | 只生成待执行计划，不假设会自动运行 |
+| 命令执行 | 终端工具和工作区 | dsh 执行器 | 工具自带 shell/terminal | 只做静态检查和报告，不能宣称验证完成 |
+| 长期状态 | 工作区文件、任务记录或外部存储 | dsh 状态目录或项目文件 | 项目文件、数据库或 CI artifact | 使用仓库内版本化状态文件 |
+| 人工闸门 | 对话确认、PR review 或权限策略 | dsh 审批/停止机制 | review、approval 或保护分支 | 遇到未授权写入就停下并报告 |
+| 并行与锁 | 平台任务锁或文件锁 | dsh 任务锁 | CI concurrency、锁文件或单实例 | 串行执行，禁止重复发布 |
+| 产物和通知 | artifact、PR、消息或报告 | dsh 日志/报告 | CI artifact、issue、PR 或 webhook | 保存 Markdown 报告和证据路径 |
+
+适配层应将平台能力映射到统一动作，而不是复制整份技能。统一动作至少包括 `read_state`、`run_checks`、`apply_change`、`publish`、`record_result`、`request_decision` 和 `wait_or_exit`。平台能够执行动作时才调用它，不能执行时返回明确的 `unsupported`，由调度层按降级策略处理。
+
+建议在项目中维护一个简短的适配声明，例如：
+
+```yaml
+skill: long-running-delivery
+version: 1
+runtime: codex
+capabilities:
+  shell: true
+  repository_write: true
+  git_push: authorized
+  release: authorized
+  scheduler: external
+  persistent_state: repository
+  human_gate: required-for-publish
+fallback:
+  unsupported: report-and-stop
+  scheduler: generate-plan
+```
+
+适配声明必须和实际权限保持一致。`true` 只表示能力存在，不代表本次任务已经获得授权。`authorized` 表示需要沿用用户已经确认的策略，不能由技能自行推导。运行时切换时先读取声明并重新检查工作区、身份、远程地址、状态文件和未完成任务，不能把一个平台的登录态、权限或历史上下文当成另一个平台的权限。
+
+跨工具验证至少检查三件事：核心步骤在目标工具中可读，停止条件能够被工具表达，产物和状态可以在下一次运行中恢复。若某工具无法提供独立验证、持久状态或人工闸门，只能运行到相应的安全降级级别，不能以“agent 已运行”替代测试、发布检查或审查。
